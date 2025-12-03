@@ -1,0 +1,800 @@
+<!-- library_enterprise_ui.html
+     Katta, bitta HTML fayl — murakkab Java (backend) loyihasi uchun frontend panel.
+     Izoh: Bu fayl offline ishlashi uchun localStorage va mock API/WS simulyatorlarini ishlatadi.
+     Siz kerak bo'lsa REST endpoint'larni o'zingizning backend'ga yo'naltirish uchun fetch() ichidagi URLlarni o'zgartiring.
+-->
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Enterprise Library — Admin Panel (Bitta HTML)</title>
+    <style>
+        /* ======= GLOBAL ======= */
+        :root {
+            --bg: #0b1220;
+            --card: #0f1724;
+            --muted: #9aa7b2;
+            --accent: #2dd4bf;
+            --accent-2: #60a5fa;
+            --glass: rgba(255, 255, 255, 0.03);
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            background: linear-gradient(180deg, #071021 0%, #071827 100%);
+            color: #e6eef6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            color: inherit
+        }
+
+        /* ======= LAYOUT ======= */
+        .app {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            padding: 20px;
+            border-right: 1px solid rgba(255, 255, 255, 0.04);
+            background: linear-gradient(180deg, rgba(15, 23, 36, 0.6), rgba(10, 16, 26, 0.6));
+            backdrop-filter: blur(6px);
+        }
+
+        .brand {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 18px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .brand .logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #04263b;
+        }
+
+        .nav {
+            margin-top: 18px;
+        }
+
+        .nav a {
+            display: block;
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            margin-bottom: 6px;
+        }
+
+        .nav a.active,
+        .nav a:hover {
+            background: var(--glass);
+            color: var(--accent);
+        }
+
+        .sidebar .small {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 16px
+        }
+
+        /* ======= TOPBAR & CONTENT ======= */
+        .main {
+            padding: 18px 24px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .search {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .search input {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 8px 12px;
+            border-radius: 10px;
+            color: inherit;
+            width: 360px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .btn {
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            color: #04263b;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn.secondary {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--muted)
+        }
+
+        /* ======= GRID ======= */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 18px;
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+        }
+
+        .h {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px
+        }
+
+        /* ======= TABLE ======= */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px
+        }
+
+        thead th {
+            text-align: left;
+            padding: 10px;
+            color: var(--muted);
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        tbody td {
+            padding: 10px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.02)
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 6px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--muted)
+        }
+
+        .pill.borrowed {
+            background: rgba(240, 68, 68, 0.14);
+            color: var(--danger)
+        }
+
+        .table-actions button {
+            margin-right: 6px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer
+        }
+
+        .table-actions .borrow {
+            background: #10b981;
+            color: #04263b
+        }
+
+        .table-actions .return {
+            background: #f59e0b;
+            color: #04263b
+        }
+
+        .table-actions .del {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+
+        /* ======= RIGHT PANEL ======= */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px
+        }
+
+        .stat {
+            padding: 10px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02))
+        }
+
+        .stat .num {
+            font-size: 18px;
+            font-weight: 700
+        }
+
+        .logbox {
+            height: 260px;
+            overflow: auto;
+            background: rgba(255, 255, 255, 0.01);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.02)
+        }
+
+        /* ======= MODAL ======= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 60
+        }
+
+        .modal {
+            width: 720px;
+            max-width: 95%;
+            background: var(--card);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 6px
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: inherit
+        }
+
+        textarea {
+            min-height: 90px
+        }
+
+        .modal .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            justify-content: flex-end
+        }
+
+        /* ======= FOOTER ======= */
+        footer {
+            margin-top: 20px;
+            color: var(--muted);
+            font-size: 13px;
+            text-align: center
+        }
+
+        /* ======= RESPONSIVE ======= */
+        @media (max-width:980px) {
+            .app {
+                grid-template-columns: 1fr
+            }
+
+            .sidebar {
+                display: none
+            }
+
+            .grid {
+                grid-template-columns: 1fr
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" aria-label="Sidebar">
+            <div class="brand">
+                <div class="logo">EL</div>
+                <div>
+                    <div>Enterprise Library</div>
+                    <div style="font-size:12px;color:var(--muted)">Admin Panel</div>
+                </div>
+            </div>
+
+            <nav class="nav" role="navigation">
+                <a href="#" class="active" onclick="showSection('dashboard')">Dashboard</a>
+                <a href="#" onclick="showSection('books')">Kitoblar</a>
+                <a href="#" onclick="showSection('users')">Foydalanuvchilar</a>
+                <a href="#" onclick="showSection('reports')">Hisobotlar</a>
+                <a href="#" onclick="showSection('settings')">Sozlamalar</a>
+            </nav>
+
+            <div class="small">Versiya: 1.0 • Local demo</div>
+            <div style="margin-top:12px">
+                <button class="btn" onclick="openAddModal()">Yangi kitob qo'shish</button>
+            </div>
+            <div style="margin-top:12px">
+                <button class="btn secondary" onclick="exportCSV()">CSV eksport</button>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="search">
+                    <input id="globalSearch" placeholder="Kitoblar yoki muallifni qidiring..."
+                        oninput="debouncedSearch()" />
+                </div>
+                <div class="actions">
+                    <button class="btn secondary" onclick="simulateNotification()">Simulyatsiya - Bildirishnoma</button>
+                    <button class="btn" onclick="connectWS()">WS ulan</button>
+                </div>
+            </div>
+
+            <div id="dashboard" class="section">
+                <div class="grid">
+                    <!-- LEFT: TABLE -->
+                    <div class="card">
+                        <div class="h">Kitoblar boshqaruvi</div>
+                        <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+                            <select id="filterBorrow" onchange="renderTable()">
+                                <option value="all">Hammasi</option>
+                                <option value="free">Mavjud</option>
+                                <option value="borrowed">Ijara</option>
+                            </select>
+                            <select id="perPage" onchange="renderTable()">
+                                <option value="10">10 qator</option>
+                                <option value="25" selected>25 qator</option>
+                                <option value="50">50 qator</option>
+                                <option value="100">100 qator</option>
+                            </select>
+                            <div style="margin-left:auto;color:var(--muted)">Mahalliy saqlash: <span
+                                    id="storageCount">0</span></div>
+                        </div>
+
+                        <div style="overflow:auto;max-height:560px">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>ISBN / Sarlavha</th>
+                                        <th>Muallif</th>
+                                        <th>Sahifa</th>
+                                        <th>Holat</th>
+                                        <th>Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="booksTableBody">
+                                    <!-- JS to populate -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+                            <div id="pagination"></div>
+                            <div style="color:var(--muted)">Umumiy: <strong id="totalCount">0</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: STATS & LOG -->
+                    <div class="card">
+                        <div class="h">Statistika</div>
+                        <div class="stats" style="margin-bottom:12px">
+                            <div class="stat">
+                                <div style="font-size:13px;color:var(--muted)">Umumiy kitoblar</div>
+                                <div class="num" id="statTotal">0</div>
+                            </div>
+                            <div class="stat">
+                                <div style="font-size:13px;color:var(--muted)">Ijara ostida</div>
+                                <div class="num" id="statBorrowed">0</div>
+                            </div>
+                            <div class="stat">
+                                <div style="font-size:13px;color:var(--muted)">Foydalanuvchilar</div>
+                                <div class="num" id="statUsers">0</div>
+                            </div>
+                            <div class="stat">
+                                <div style="font-size:13px;color:var(--muted)">Saqlangan backup</div>
+                                <div class="num" id="statBackups">0</div>
+                            </div>
+                        </div>
+
+                        <div class="h">Tizim log (so'nggi xabarlar)</div>
+                        <div class="logbox" id="logBox"></div>
+
+                        <footer>
+                            <div style="margin-top:12px;font-size:13px;color:var(--muted)">© Enterprise Library • Demo
+                            </div>
+                        </footer>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OTHER SECTIONS (simplified placeholders) -->
+            <div id="books" class="section" style="display:none">
+                <div class="card h">Bo'lim: Kitoblar (Batafsil)</div>
+                <div class="card">Bu yerga foydalanuvchi, filtr va kengaytirilgan funksiyalar joylashadi.</div>
+            </div>
+
+            <div id="users" class="section" style="display:none">
+                <div class="card h">Foydalanuvchilar</div>
+                <div class="card">Ro'yxat, rollar, bloklash va boshqaruv funksiyalari.</div>
+            </div>
+
+            <div id="reports" class="section" style="display:none">
+                <div class="card h">Hisobotlar</div>
+                <div class="card">CSV, PDF eksport va filtrlash imkoniyatlari.</div>
+            </div>
+
+            <div id="settings" class="section" style="display:none">
+                <div class="card h">Sozlamalar</div>
+                <div class="card">Server URL, autentifikatsiya, backup jadvali va boshqalar.</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: ADD / EDIT BOOK -->
+    <div id="modalAdd" class="modal-backdrop" style="display:none" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <div class="h">Yangi kitob qo'shish</div>
+                <button onclick="closeAddModal()" class="btn secondary">Bekor qilish</button>
+            </div>
+
+            <div style="margin-top:8px" class="form-grid">
+                <div>
+                    <label>ISBN</label>
+                    <input id="m_isbn" placeholder="978-..." />
+                </div>
+                <div>
+                    <label>Sarlavha</label>
+                    <input id="m_title" placeholder="Kitob sarlavhasi" />
+                </div>
+                <div>
+                    <label>Muallif</label>
+                    <input id="m_author" placeholder="Muallif ismi" />
+                </div>
+                <div>
+                    <label>Sahifa soni</label>
+                    <input id="m_pages" type="number" placeholder="360" />
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn secondary" onclick="closeAddModal()">Yopish</button>
+                <button class="btn" onclick="addBookFromModal()">Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        /******************************************
+         * Enterprise Library — Single-file Frontend
+         * Author: ChatGPT (demo)
+         * Izohlar: Siz serveringiz bo'lsa fetch() chaqiriqlarga yo'naltirishingiz mumkin.
+         ******************************************/
+
+        // UTILS
+        const $ = id => document.getElementById(id);
+        const log = msg => {
+            const b = $('logBox');
+            const time = new Date().toLocaleTimeString();
+            b.innerHTML = `<div style="padding:6px 0;border-bottom:1px dashed rgba(255,255,255,0.02)"><strong>[${time}]</strong> ${escapeHtml(msg)}</div>` + b.innerHTML;
+        };
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+        function uuidv4() { return 'xxxx-4xxx-yxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16) }) }
+
+        // LOCAL STORAGE KEYS
+        const LS_BOOKS = 'el_books_v1';
+        const LS_USERS = 'el_users_v1';
+        const LS_BACKUPS = 'el_backups_v1';
+
+        // APP STATE
+        let books = [];
+        let users = []; // minimal demo
+        let currentPage = 1;
+        let ws = null;
+
+        // INIT
+        (function init() {
+            loadMockIfEmpty();
+            renderStats();
+            renderTable();
+            renderStorageCount();
+            log('Tizim yuklandi — mahalliy demo holatida ishlamoqda.');
+            // generate large dataset if user wants: by default 200 sample books
+            if (!localStorage.getItem('el_large_seeded')) {
+                seedLargeDataset(300); // katta: 300 ta kitob
+                localStorage.setItem('el_large_seeded', '1');
+                log('Katta namunaviy dataset yaratildi (300 kitob).');
+            }
+        })();
+
+        // Seed big dataset
+        function seedLargeDataset(n) {
+            const sampleAuthors = ['A. Karimov', 'B. Tursunov', 'C. Yuldashev', 'D. Akbarov', 'E. Nazirov', 'F. Aliyev'];
+            for (let i = 0; i < n; i++) {
+                const isbn = 'ISB' + (100000 + i);
+                const title = `Dasturlash: Daraja ${Math.ceil(Math.random() * 10)} — Kitob #${i + 1}`;
+                const author = sampleAuthors[i % sampleAuthors.length];
+                const pages = 100 + Math.floor(Math.random() * 900);
+                books.push({ id: uuidv4(), isbn, title, author, pages, borrowed: Math.random() < 0.12, createdAt: new Date().toISOString() });
+            }
+            saveBooks();
+        }
+
+        // Load or create some mock content
+        function loadMockIfEmpty() {
+            const b = localStorage.getItem(LS_BOOKS);
+            if (b) { books = JSON.parse(b); }
+            else {
+                // create few demo books and users
+                books = [
+                    { id: uuidv4(), isbn: '978-1-60309-452-8', title: 'Java Dasturlash Asoslari', author: 'Ilhom Karimov', pages: 412, borrowed: false, createdAt: new Date().toISOString() },
+                    { id: uuidv4(), isbn: '978-1-891830-85-3', title: 'Algoritmlar va Ma\'lumot Tuzilmalari', author: 'Nigor Ismoilova', pages: 520, borrowed: true, createdAt: new Date().toISOString() },
+                    { id: uuidv4(), isbn: '978-0-307-29136-6', title: 'Advanced Java Architecture', author: 'Sardor Akhmedov', pages: 360, borrowed: false, createdAt: new Date().toISOString() }
+                ];
+            }
+            const u = localStorage.getItem(LS_USERS);
+            if (u) { users = JSON.parse(u); } else {
+                users = [
+                    { id: 'u-admin', username: 'admin', role: 'ADMIN' },
+                    { id: 'u-user1', username: 'jamshid', role: 'USER' }
+                ];
+                localStorage.setItem(LS_USERS, JSON.stringify(users));
+            }
+            const backups = localStorage.getItem(LS_BACKUPS);
+            if (!backups) localStorage.setItem(LS_BACKUPS, JSON.stringify([]));
+        }
+
+        // SAVE
+        function saveBooks() {
+            localStorage.setItem(LS_BOOKS, JSON.stringify(books));
+            renderStats();
+            renderStorageCount();
+        }
+
+        // RENDER: TABLE
+        function renderTable() {
+            const tbody = $('booksTableBody');
+            tbody.innerHTML = '';
+            const filter = $('filterBorrow').value;
+            const search = $('globalSearch').value.trim().toLowerCase();
+            let filtered = books.filter(b => {
+                if (filter === 'free' && b.borrowed) return false;
+                if (filter === 'borrowed' && !b.borrowed) return false;
+                if (!search) return true;
+                return (b.title + ' ' + b.author + ' ' + b.isbn).toLowerCase().includes(search);
+            });
+            const total = filtered.length;
+            $('totalCount').innerText = total;
+
+            const perPage = parseInt($('perPage').value, 10);
+            const pages = Math.max(1, Math.ceil(total / perPage));
+            currentPage = Math.min(currentPage, pages);
+            const startIndex = (currentPage - 1) * perPage;
+            const pageItems = filtered.slice(startIndex, startIndex + perPage);
+
+            pageItems.forEach((b, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+          <td>${startIndex + idx + 1}</td>
+          <td><div style="font-weight:700">${escapeHtml(b.title)}</div><div style="font-size:12px;color:var(--muted)">${escapeHtml(b.isbn)}</div></td>
+          <td>${escapeHtml(b.author)}</td>
+          <td>${b.pages}</td>
+          <td>${b.borrowed ? '<span class="pill borrowed">Ijara</span>' : '<span class="pill">Mavjud</span>'}</td>
+          <td class="table-actions">
+            ${b.borrowed ? `<button class="return" onclick="returnBook('${b.id}')">Qaytarish</button>` : `<button class="borrow" onclick="borrowBook('${b.id}')">Ijaraga</button>`}
+            <button class="del" onclick="deleteBook('${b.id}')">O'chirish</button>
+          </td>
+        `;
+                tbody.appendChild(tr);
+            });
+
+            // pagination
+            const pag = $('pagination');
+            pag.innerHTML = '';
+            for (let p = 1; p <= pages; p++) {
+                const btn = document.createElement('button');
+                btn.textContent = p;
+                btn.style.marginRight = '6px';
+                btn.onclick = () => { currentPage = p; renderTable(); };
+                if (p === currentPage) { btn.style.fontWeight = '700'; btn.style.background = 'rgba(255,255,255,0.03)'; btn.style.border = '1px solid rgba(255,255,255,0.04)'; }
+                pag.appendChild(btn);
+            }
+        }
+
+        // SEARCH DEBOUNCE
+        let searchTimer = null;
+        function debouncedSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 300);
+        }
+
+        // ACTIONS
+        function openAddModal() {
+            $('modalAdd').style.display = 'flex';
+            $('m_isbn').value = ''; $('m_title').value = ''; $('m_author').value = ''; $('m_pages').value = '';
+        }
+        function closeAddModal() { $('modalAdd').style.display = 'none'; }
+
+        function addBookFromModal() {
+            const isbn = $('m_isbn').value.trim() || ('ISB' + Math.floor(Math.random() * 999999));
+            const title = $('m_title').value.trim() || 'No title';
+            const author = $('m_author').value.trim() || 'Unknown';
+            const pages = parseInt($('m_pages').value, 10) || (100 + Math.floor(Math.random() * 800));
+            const b = { id: uuidv4(), isbn, title, author, pages, borrowed: false, createdAt: new Date().toISOString() };
+            books.unshift(b);
+            saveBooks();
+            renderTable();
+            closeAddModal();
+            log(`Yangi kitob qo'shildi: ${title} (${isbn})`);
+        }
+
+        function borrowBook(id) {
+            const b = books.find(x => x.id === id);
+            if (!b) { alert('Kitob topilmadi'); return; }
+            if (b.borrowed) { alert('Kitob allaqachon ijarada'); return; }
+            b.borrowed = true;
+            saveBooks();
+            renderTable();
+            log(`Kitob ijaraga berildi: ${b.title} (${b.isbn})`);
+            broadcastWS(`📚 Kitob ijaraga berildi: ${b.title}`);
+        }
+
+        function returnBook(id) {
+            const b = books.find(x => x.id === id);
+            if (!b) { alert('Kitob topilmadi'); return; }
+            if (!b.borrowed) { alert('Kitob hali ijaraga berilmagan'); return; }
+            b.borrowed = false;
+            saveBooks();
+            renderTable();
+            log(`Kitob qaytarildi: ${b.title} (${b.isbn})`);
+            broadcastWS(`✅ Kitob qaytarildi: ${b.title}`);
+        }
+
+        function deleteBook(id) {
+            if (!confirm('Kitobni o‘chirishni tasdiqlaysizmi?')) return;
+            const idx = books.findIndex(x => x.id === id);
+            if (idx >= 0) { const removed = books.splice(idx, 1)[0]; saveBooks(); renderTable(); log(`Kitob o'chirildi: ${removed.title}`); }
+        }
+
+        // EXPORT CSV
+        function exportCSV() {
+            // Build CSV content
+            const rows = [['id', 'isbn', 'title', 'author', 'pages', 'borrowed', 'createdAt']];
+            books.forEach(b => rows.push([b.id, b.isbn, b.title, b.author, b.pages, b.borrowed, b.createdAt]));
+            const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+            // create blob and download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'books-export-' + (new Date().toISOString().slice(0, 10)) + '.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+            URL.revokeObjectURL(url);
+            // Save backup meta
+            const backups = JSON.parse(localStorage.getItem(LS_BACKUPS) || '[]');
+            backups.push({ id: uuidv4(), file: a.download, date: new Date().toISOString(), count: books.length });
+            localStorage.setItem(LS_BACKUPS, JSON.stringify(backups));
+            log('CSV eksport yaratildi: ' + a.download);
+            renderStats();
+        }
+
+        // STATS
+        function renderStats() {
+            $('statTotal').innerText = books.length;
+            $('statBorrowed').innerText = books.filter(b => b.borrowed).length;
+            $('statUsers').innerText = users.length;
+            const backups = JSON.parse(localStorage.getItem(LS_BACKUPS) || '[]');
+            $('statBackups').innerText = backups.length;
+            $('totalCount').innerText = books.length;
+        }
+
+        function renderStorageCount() {
+            $('storageCount').innerText = (localStorage.length);
+        }
+
+        // WEBSOCKET (Demo)
+        function connectWS() {
+            if (ws && ws.readyState === 1) { log('Allaqachon WebSocket ulanmoqda'); return; }
+            // For demo we simulate WS by a local EventSource-like behavior.
+            // In real system: ws = new WebSocket('ws://localhost:8080/ws/notifications');
+            log('WebSocket: simulyatsiyaga ulandi (demo).');
+            ws = {
+                send: (msg) => log('[WS send] ' + msg),
+                close: () => { ws = null; log('WebSocket: uzildi (demo)'); }
+            };
+            // simulate incoming messages
+            setTimeout(() => { broadcastWS('🔔 Xush kelibsiz! WebSocket orqali test xabari.'); }, 1200);
+        }
+
+        function broadcastWS(payload) {
+            // send to connected ws if present
+            if (ws) {
+                if (typeof ws.send === 'function') { ws.send(payload) }
+                log('[WS] ' + payload);
+            } else {
+                log('[WS] Ulanmagan holatda xabar: ' + payload);
+            }
+        }
+
+        function simulateNotification() {
+            const sample = [
+                'Yangi kitob qo\'shildi: Modern Java Patterns',
+                'Ijara muddatini uzaytirish so\'rovi: Jamshid',
+                'Zaxira nusxa muvaffaqiyatli saqlandi',
+                'Yangi foydalanuvchi ro\'yxatdan o\'tdi: nigor'
+            ];
+            const p = sample[Math.floor(Math.random() * sample.length)];
+            broadcastWS('🔔 ' + p);
+        }
+
+        // NAV & SECTIONS
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('.nav a').forEach(a => a.classList.remove('active'));
+            const link = Array.from(document.querySelectorAll('.nav a')).find(a => a.getAttribute('onclick').includes(id));
+            if (link) link.classList.add('active');
+        }
+
+        // expose some functions for debugging in console
+        window._el = { books, saveBooks, exportCSV, borrowBook, returnBook, simulateNotification };
+
+        // ensure initial render after potential seed
+        renderStats();
+        renderTable();
+        renderStorageCount();
+    </script>
+</body>
+
+</html>
